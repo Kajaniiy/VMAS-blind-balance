@@ -1,0 +1,28 @@
+import sys
+from benchmarl.algorithms import MappoConfig
+from benchmarl.environments import VmasTask
+from benchmarl.experiment import Experiment, ExperimentConfig
+from benchmarl.models.mlp import MlpConfig
+
+seed = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+max_frames = int(sys.argv[2]) if len(sys.argv) > 2 else 3_000_000
+save_dir = sys.argv[3] if len(sys.argv) > 3 else "results/b0"
+
+config = ExperimentConfig.get_from_yaml()
+config.max_n_frames = max_frames
+config.save_folder = save_dir
+config.loggers = ["csv"]
+config.checkpoint_interval = 0          # or a number of frames, to resume after a disconnect
+config.share_policy_params = True       # full parameter sharing: required for this project
+
+task = VmasTask.BALANCE.get_from_yaml()
+
+experiment = Experiment(
+    task=task,
+    algorithm_config=MappoConfig.get_from_yaml(),
+    model_config=MlpConfig.get_from_yaml(),
+    critic_model_config=MlpConfig.get_from_yaml(),
+    seed=seed,
+    config=config,
+)
+experiment.run()
