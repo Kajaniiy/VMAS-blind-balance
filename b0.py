@@ -19,6 +19,12 @@ config.loggers = ["csv"]
 config.checkpoint_interval = 600_000          # or a number of frames, to resume after a disconnect
 config.checkpoint_at_end = True
 config.share_policy_params = True       # full parameter sharing: required for this project
+config.on_policy_collected_frames_per_batch = 60_000
+config.on_policy_n_envs_per_worker = 600
+config.on_policy_n_minibatch_iters = 15
+config.on_policy_minibatch_size = 2_000
+config.evaluation_interval = 600_000
+config.checkpoint_interval = 600_000
 
 task = VmasTask.BALANCE.get_from_yaml()
 
