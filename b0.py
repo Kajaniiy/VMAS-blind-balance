@@ -30,4 +30,8 @@ experiment = Experiment(
     seed=seed,
     config=config,
 )
+
+print(config.train_device, config.sampling_device)
+
+
 experiment.run()
