@@ -24,6 +24,7 @@ config.on_policy_n_envs_per_worker = 600
 config.on_policy_n_minibatch_iters = 15
 config.on_policy_minibatch_size = 2_000
 config.evaluation_interval = 600_000
+config.checkpoint_at_end = True
 config.checkpoint_interval = 600_000
 
 task = VmasTask.BALANCE.get_from_yaml()
