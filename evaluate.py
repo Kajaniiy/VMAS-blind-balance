@@ -46,3 +46,4 @@ d_final = d_all[torch.arange(E, device=d_all.device), last]
 
 print(f"start dist {d_start.mean():.3f} | final dist {d_final.mean():.3f} | min dist {d_min.mean():.3f}")
 print(f"check: return {ret.mean():.1f} vs 100*(start-final) {(100*(d_start-d_final)).mean():.1f}")
+print("mean dist by step:", [round(d_all[:, t].mean().item(), 3) for t in range(0, 100, 10)])
