@@ -13,7 +13,7 @@ ckpt = max(glob.glob(f"{run_dir}/**/checkpoints/*.pt", recursive=True), key=os.p
 print("using", ckpt)
 
 exp = make_experiment(seed=seed, max_frames=1, save_dir="/tmp/render",
-                      restore_file=ckpt, eval_episodes=1, max_steps=max_steps)
+                      restore_file=ckpt, eval_episodes=1)
 
 frames = []
 def callback(env, td):
