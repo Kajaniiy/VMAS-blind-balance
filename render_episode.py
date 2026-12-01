@@ -20,7 +20,7 @@ def callback(env, td):
     frames.append(env.render(mode="rgb_array", agent_index_focus=None))
 
 with torch.no_grad(), set_exploration_type(ExplorationType.DETERMINISTIC):
-    td = exp.test_env.rollout(max_steps=max_steps, policy=exp.policy,
+    td = exp.test_env.rollout(policy=exp.policy,
                               callback=callback, auto_cast_to_device=True,
                               break_when_any_done=True)
 
