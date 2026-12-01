@@ -36,3 +36,13 @@ print(f"success rate  : {success.float().mean():.3f}")
 print(f"drop rate     : {dropped.float().mean():.3f}")
 print(f"timeout rate  : {timeout.float().mean():.3f}")
 print(f"mean ep length: {(last + 1).float().mean():.1f}")
+
+obs = td["agents", "observation"]                 # [E, T, 4, 16]
+nobs = td["next", "agents", "observation"]
+d_start = obs[:, 0, 0, 8:10].norm(dim=-1)
+d_all = nobs[:, :, 0, 8:10].norm(dim=-1)          # package-goal distance, [E, T]
+d_min = d_all.masked_fill(~mask, float("inf")).min(1).values
+d_final = d_all[torch.arange(E, device=d_all.device), last]
+
+print(f"start dist {d_start.mean():.3f} | final dist {d_final.mean():.3f} | min dist {d_min.mean():.3f}")
+print(f"check: return {ret.mean():.1f} vs 100*(start-final) {(100*(d_start-d_final)).mean():.1f}")
