@@ -2,9 +2,6 @@ from benchmarl.algorithms import MappoConfig
 from benchmarl.environments import VmasTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.mlp import MlpConfig
-import os
-
-os.makedirs(save_dir, exist_ok=True)
 
 def make_experiment(seed, max_frames, save_dir, task=None,
                     restore_file=None, eval_episodes=10,
