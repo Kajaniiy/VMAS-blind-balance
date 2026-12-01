@@ -13,4 +13,26 @@ with torch.no_grad(), set_exploration_type(ExplorationType.DETERMINISTIC):
     td = exp.test_env.rollout(max_steps=100, policy=exp.policy,
                               auto_cast_to_device=True,
                               break_when_any_done=False)
-print(td)
+
+done = td["next", "done"][..., 0]                         # [E, T]
+rew = td["next", "agents", "reward"][:, :, 0, 0]          # shared team reward, [E, T]
+ground = td["next", "agents", "info", "ground_rew"][..., 0]  # [E, T, agents]
+E, T = done.shape
+
+# last step of each episode: the first done, or the final step if it never ended
+ended = done.any(1)
+last = torch.where(ended, done.int().argmax(1), torch.full((E,), T - 1, device=done.device))
+mask = torch.arange(T, device=done.device)[None, :] <= last[:, None]
+
+ret = (rew * mask).sum(1)
+dropped = ((ground != 0).any(2) & mask).any(1)
+early = ended & (last < T - 1)
+success = early & ~dropped
+timeout = ~early & ~dropped
+
+print("ground_rew values seen:", ground.unique())
+print(f"mean return   : {ret.mean():.2f} (std {ret.std():.2f})")
+print(f"success rate  : {success.float().mean():.3f}")
+print(f"drop rate     : {dropped.float().mean():.3f}")
+print(f"timeout rate  : {timeout.float().mean():.3f}")
+print(f"mean ep length: {(last + 1).float().mean():.1f}")

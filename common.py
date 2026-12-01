@@ -3,6 +3,8 @@ from benchmarl.environments import VmasTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.mlp import MlpConfig
 
+os.makedirs(save_dir, exist_ok=True)
+
 def make_experiment(seed, max_frames, save_dir, task=None,
                     restore_file=None, eval_episodes=10,
                     model_config=None, critic_model_config=None):
