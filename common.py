@@ -1,11 +1,16 @@
+import os
+
 from benchmarl.algorithms import MappoConfig
 from benchmarl.environments import VmasTask
 from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.mlp import MlpConfig
 
-def make_experiment(seed, max_frames, save_dir, task=None,
-                    restore_file=None, eval_episodes=10,
-                    model_config=None, critic_model_config=None):
+
+def make_experiment(seed, max_frames, save_dir, task=None, restore_file=None,
+                    eval_episodes=10, model_config=None, critic_model_config=None,
+                    max_steps=None):
+    os.makedirs(save_dir, exist_ok=True)
+
     config = ExperimentConfig.get_from_yaml()
     config.sampling_device = "cuda"
     config.train_device = "cuda"
@@ -25,8 +30,13 @@ def make_experiment(seed, max_frames, save_dir, task=None,
     config.checkpoint_interval = 600_000
     config.checkpoint_at_end = True
 
+    task = task or VmasTask.BALANCE.get_from_yaml()
+    if max_steps is not None:
+        task.config["max_steps"] = max_steps
+    print("task config:", task.config)   # check that max_steps took effect
+
     return Experiment(
-        task=task or VmasTask.BALANCE.get_from_yaml(),
+        task=task,
         algorithm_config=MappoConfig.get_from_yaml(),
         model_config=model_config or MlpConfig.get_from_yaml(),
         critic_model_config=critic_model_config or MlpConfig.get_from_yaml(),
