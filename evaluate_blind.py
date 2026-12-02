@@ -9,8 +9,15 @@ run_dir = sys.argv[1]
 n_eps = int(sys.argv[2])
 k = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 out_csv = sys.argv[4] if len(sys.argv) > 4 else None
+teammates = len(sys.argv) > 5 and sys.argv[5] == "teammates"
 T = 100
-P_GRID = [0.0, 0.005, 0.01, 0.02, 0.05]
+P_GRID = [0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]
+
+kw = {}
+if teammates:
+    from benchmarl.models import DeepsetsConfig
+    kw = dict(model_config=DeepsetsConfig.get_from_yaml(),
+              critic_model_config=DeepsetsConfig.get_from_yaml())
 
 ckpt = max(glob.glob(f"{run_dir}/**/checkpoints/*.pt", recursive=True), key=os.path.getmtime)
 print("using", ckpt)
@@ -18,8 +25,9 @@ print("using", ckpt)
 rows = []
 for p in P_GRID:
     exp = make_experiment(seed=0, max_frames=1, save_dir="/tmp/eval_blind",
-                          task=make_blind_task(p, k), restore_file=ckpt,
-                          eval_episodes=n_eps)
+                          task=make_blind_task(p, k, teammates=teammates),
+                          restore_file=ckpt, eval_episodes=n_eps, **kw)
+    torch.manual_seed(1234)     # same start states and blind events for every model and p
     with torch.no_grad(), set_exploration_type(ExplorationType.DETERMINISTIC):
         td = exp.test_env.rollout(max_steps=T, policy=exp.policy,
                                   auto_cast_to_device=True, break_when_any_done=False)
@@ -29,6 +37,8 @@ for p in P_GRID:
     ground = td["next", "agents", "info", "ground_rew"][..., 0]
     obs = td["agents", "observation"]
     nobs = td["next", "agents", "observation"]
+    if teammates:
+        obs, nobs = obs["self"], nobs["self"]
     E, steps = done.shape
 
     ended = done.any(1)
@@ -39,18 +49,19 @@ for p in P_GRID:
     dropped = ((ground != 0).any(2) & mask).any(1)
     d_all = nobs[:, :, 0, 8:10].norm(dim=-1)
     d_final = d_all[torch.arange(E, device=d_all.device), last]
+    d0 = obs[:, 0, 0, 8:10].norm(dim=-1)
     zero_share = ((obs == 0).all(-1) & mask[:, :, None]).float().sum() / (mask.sum() * obs.shape[2])
 
     row = dict(ckpt=ckpt, p=p, k=k, episodes=E, ret=ret.mean().item(),
                ret_se=(ret.std() / E ** 0.5).item(), drop=dropped.float().mean().item(),
-               final_dist=d_final.mean().item(), zero_share=zero_share.item())
+               final_dist=d_final.mean().item(), start_dist=d0.mean().item(),
+               zero_share=zero_share.item())
     rows.append(row)
-    print(f"p={p:<6} k={k} | return {row['ret']:.1f} +- {row['ret_se']:.1f} | "
-          f"drop {row['drop']:.3f} | final dist {row['final_dist']:.3f} | "
-          f"all-zero obs share {row['zero_share']:.3f}")
+    print(f"p={p:<6} k={k} | return {row['ret']:.1f} +- {row['ret_se']:.1f} | drop {row['drop']:.3f} | "
+          f"start {row['start_dist']:.3f} final {row['final_dist']:.3f} | zero-obs share {row['zero_share']:.3f}")
 
 base = rows[0]["ret"]
-print("progress retained vs p=0:", [round(r["ret"] / base, 2) for r in rows])
+print("return kept vs p=0:", [round(r["ret"] / base, 2) for r in rows])
 
 if out_csv:
     new = not os.path.exists(out_csv)
