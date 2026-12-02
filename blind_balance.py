@@ -54,4 +54,4 @@ class Scenario(BalanceScenario):
             [torch.cat([a.state.pos - agent.state.pos, a.state.vel - agent.state.vel], dim=-1)
              for a in others], dim=1)                        # [batch, 3, 4], no agent IDs
         sets = sets * keep[:, None, None]
-        return {"self": obs, "teammates": sets}
+        return {"own": obs, "teammates": sets}

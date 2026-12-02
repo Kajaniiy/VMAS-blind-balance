@@ -38,7 +38,7 @@ for p in P_GRID:
     obs = td["agents", "observation"]
     nobs = td["next", "agents", "observation"]
     if teammates:
-        obs, nobs = obs["self"], nobs["self"]
+        obs, nobs = obs["own"], nobs["own"]
     E, steps = done.shape
 
     ended = done.any(1)
