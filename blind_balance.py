@@ -3,13 +3,13 @@ from vmas.scenarios.balance import Scenario as BalanceScenario
 
 
 class Scenario(BalanceScenario):
-    """Balance with transient 'blind' events: for blind_k steps, one randomly chosen
-    agent's whole observation is zeroed. blind_p may be a number or a list; with a
-    list, each environment draws its own p at every reset."""
+    """Balance with transient blind events. blind_p: number or list (one drawn per env per
+    reset). teammates=True returns {"self": 16 numbers, "teammates": [3, 4] set}."""
 
     def make_world(self, batch_dim, device, **kwargs):
         p = kwargs.pop("blind_p", 0.0)
         self.blind_k = int(kwargs.pop("blind_k", 10))
+        self.teammates = bool(kwargs.pop("teammates", False))
         world = super().make_world(batch_dim, device, **kwargs)
         choices = list(p) if isinstance(p, (list, tuple)) else [float(p)]
         self.p_choices = torch.tensor(choices, dtype=torch.float32, device=device)
@@ -45,4 +45,13 @@ class Scenario(BalanceScenario):
         obs = super().observation(agent)
         idx = self.world.agents.index(agent)
         blind = (self.blind_left > 0) & (self.blind_who == idx)
-        return obs * (~blind).unsqueeze(-1).to(obs.dtype)
+        keep = (~blind).to(obs.dtype)
+        obs = obs * keep.unsqueeze(-1)
+        if not self.teammates:
+            return obs
+        others = [a for a in self.world.agents if a is not agent]
+        sets = torch.stack(
+            [torch.cat([a.state.pos - agent.state.pos, a.state.vel - agent.state.vel], dim=-1)
+             for a in others], dim=1)                        # [batch, 3, 4], no agent IDs
+        sets = sets * keep[:, None, None]
+        return {"self": obs, "teammates": sets}
