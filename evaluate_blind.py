@@ -9,15 +9,19 @@ run_dir = sys.argv[1]
 n_eps = int(sys.argv[2])
 k = int(sys.argv[3]) if len(sys.argv) > 3 else 10
 out_csv = sys.argv[4] if len(sys.argv) > 4 else None
-teammates = len(sys.argv) > 5 and sys.argv[5] == "teammates"
+mode = sys.argv[5] if len(sys.argv) > 5 else "mlp"        # mlp | teammates | gru
+teammates = mode == "teammates"
 T = 100
 P_GRID = [0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]
 
 kw = {}
-if teammates:
+if mode == "teammates":
     from benchmarl.models import DeepsetsConfig
     kw = dict(model_config=DeepsetsConfig.get_from_yaml(),
               critic_model_config=DeepsetsConfig.get_from_yaml())
+elif mode == "gru":
+    from benchmarl.models import GruConfig
+    kw = dict(model_config=GruConfig.get_from_yaml())
 
 ckpt = max(glob.glob(f"{run_dir}/**/checkpoints/*.pt", recursive=True), key=os.path.getmtime)
 print("using", ckpt)
