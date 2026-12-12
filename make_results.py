@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 csv_path, out_dir = sys.argv[1], sys.argv[2]
 df = pd.read_csv(csv_path).drop_duplicates(subset=["ckpt", "p", "k"], keep="last")
 
+# Infer the experiment method from the checkpoint path naming convention.
 def label(path):
     if "b2mix" in path: return "B2-mix"
     if "/v1_" in path: return "V1"
@@ -32,6 +33,7 @@ ps = sorted(df["p"].unique())
 idx = {p: i for i, p in enumerate(ps)}
 metrics = [("drop", "drop rate"), ("ret", "mean return")]
 
+# Apply consistent axis labels and title for a result plot.
 def style_axes(ax, name, k):
     ax.set_xticks(range(len(ps)))
     ax.set_xticklabels([str(p) for p in ps], rotation=45)

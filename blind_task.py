@@ -6,7 +6,7 @@ from torchrl.envs.libs.vmas import VmasEnv
 
 from blind_balance import Scenario
 
-
+# Build the VMAS environment factory using the blind-balance scenario and task settings.
 def _blind_get_env_fun(self, num_envs, continuous_actions, seed, device):
     config = copy.deepcopy(self.config)
     config["blind_p"] = self.blind_p
@@ -23,7 +23,7 @@ def _blind_get_env_fun(self, num_envs, continuous_actions, seed, device):
         **config,
     )
 
-
+# Create a Balance task configured to use the transient-blindness scenario.
 def make_blind_task(p, k=10, max_steps=None, teammates=False):
     task = VmasTask.BALANCE.get_from_yaml()
     if max_steps is not None:

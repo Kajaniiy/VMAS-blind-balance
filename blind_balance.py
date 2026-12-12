@@ -6,6 +6,7 @@ class Scenario(BalanceScenario):
     """Balance with transient blind events. blind_p: number or list (one drawn per env per
     reset). teammates=True returns {"self": 16 numbers, "teammates": [3, 4] set}."""
 
+    # Initialize the Balance world and per-environment blindness-event state.
     def make_world(self, batch_dim, device, **kwargs):
         p = kwargs.pop("blind_p", 0.0)
         self.blind_k = int(kwargs.pop("blind_k", 10))
@@ -19,10 +20,12 @@ class Scenario(BalanceScenario):
         self.p_env = self._sample_p(batch_dim)
         return world
 
+    # Sample each environment's blindness probability from the configured choices.
     def _sample_p(self, n):
         idx = torch.randint(0, len(self.p_choices), (n,), device=self.p_choices.device)
         return self.p_choices[idx]
 
+    # Reset Balance state and clear or resample blindness state for the reset environments.
     def reset_world_at(self, env_index=None):
         super().reset_world_at(env_index)
         if env_index is None:
@@ -32,6 +35,7 @@ class Scenario(BalanceScenario):
             self.blind_left[env_index] = 0
             self.p_env[env_index] = self._sample_p(1)[0]
 
+    # Advance active blind-event timers and probabilistically start new events.
     def post_step(self):
         super().post_step()
         idle = self.blind_left == 0
@@ -41,6 +45,7 @@ class Scenario(BalanceScenario):
         self.blind_who = torch.where(start, who, self.blind_who)
         self.blind_left = torch.where(start, torch.full_like(self.blind_left, self.blind_k), self.blind_left)
 
+    # Return the agent observation, masking it during blind events and optionally adding teammates.
     def observation(self, agent):
         obs = super().observation(agent)
         idx = self.world.agents.index(agent)

@@ -16,6 +16,7 @@ exp = make_experiment(seed=seed, max_frames=1, save_dir="/tmp/render",
                       restore_file=ckpt, eval_episodes=1, max_steps=max_steps)
 
 frames = []
+# Save a rendered frame from the environment at each rollout step.
 def callback(env, td):
     frames.append(env.render(mode="rgb_array", agent_index_focus=None))
 

@@ -6,6 +6,7 @@ from benchmarl.experiment import Experiment, ExperimentConfig
 from benchmarl.models.mlp import MlpConfig
 
 
+# Construct and configure a BenchMARL experiment for training or checkpoint evaluation.
 def make_experiment(seed, max_frames, save_dir, task=None, restore_file=None,
                     eval_episodes=10, model_config=None, critic_model_config=None,
                     max_steps=None):

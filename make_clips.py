@@ -32,6 +32,7 @@ exp = make_experiment(seed=0, max_frames=1, save_dir="/tmp/clips",
                       task=make_blind_task(args.p, args.k, teammates=args.teammates),
                       restore_file=ckpt, eval_episodes=args.eps, **kw)
 
+# Run a deterministic test rollout, optionally invoking a callback on each step.
 def rollout(callback=None):
     torch.manual_seed(1234)
     with torch.no_grad(), set_exploration_type(ExplorationType.DETERMINISTIC):
@@ -67,6 +68,7 @@ if surv: chosen["survives"] = surv[0]
 print("chosen episodes:", chosen)
 
 # ---- pass 2: render them ----
+# Unwrap TorchRL wrappers to locate the underlying VMAS environment.
 def vmas_env(env):
     e = env
     for _ in range(6):
@@ -76,12 +78,14 @@ def vmas_env(env):
             break
     return getattr(e, "_env", None) or env
 
+# Render one vectorized environment as an RGB frame.
 def grab(env, i):
     return np.asarray(vmas_env(env).render(mode="rgb_array", env_index=i))
 
 frames = {name: [] for name in chosen}
 count = [0]
 
+# Capture frames for the selected episodes during a rollout.
 def cb(env, _td):
     t = count[0]
     count[0] += 1
